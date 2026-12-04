@@ -1,0 +1,15 @@
+/* កំណត់ Font និង Background ដើម */
+        body {
+            font-family: 'Inter', 'Noto Sans Khmer', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* លាក់ប៊ូតុង និង Form ពេល Print / Export PDF */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+            }
+        }

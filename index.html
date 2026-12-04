@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CreatorPulse Analytics — Facebook & TikTok Creator Manager</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- Google Fonts: Inter & Noto Sans Khmer -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- កន្លែងបង្ហាញសារជូនដំណឹង (Toast Notification) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- របារខាងលើ (Top Navigation Bar) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- ឡូហ្គោ និងឈ្មោះកម្មវិធី -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <i class="fa-solid fa-clapperboard text-lg"></i>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+                        CreatorPulse <span class="text-indigo-600">Studio</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block truncate">
+                        Facebook & TikTok Creator Hub • Auto Views & Monthly Report
+                    </p>
+                </div>
+            </div>
+
+            <!-- ប៊ូតុងសកម្មភាពខាងស្តាំ -->
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- ស្ថានភាពរក្សាទុកទិន្នន័យ -->
+                <button onclick="openModal('apiSettingsModal')" class="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    <i id="cloudStatusIcon" class="fa-solid fa-cloud text-emerald-600"></i>
+                    <span class="hidden md:inline">Storage:</span>
+                    <span id="cloudStatusText" class="text-emerald-700 font-semibold">Auto Save</span>
+                </button>
+
+                <!-- ប៊ូតុង Auto Sync API -->
+                <button id="syncApiBtn" onclick="syncAllFromAPI()" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+                    <i id="syncIcon" class="fa-solid fa-rotate"></i>
+                    <span class="hidden sm:inline">Auto Sync API</span>
+                </button>
+
+                <!-- ប៊ូតុងសម្អាតទិន្នន័យទាំងអស់ -->
+                <button onclick="openModal('clearAllModal')" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition" title="សម្អាតទិន្នន័យទាំងអស់">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span class="hidden md:inline">សម្អាតទាំងអស់</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ផ្ទាំងមុខងារធំទាំង ៣ (Main Tabs) -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-6 overflow-x-auto border-t border-slate-100">
+            <button id="mainTab-analytics" onclick="switchMainTab('analytics')" class="py-3 text-xs sm:text-sm border-b-2 border-indigo-600 text-indigo-600 font-bold whitespace-nowrap flex items-center gap-2 transition">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>បូកអ្នកមើល & របាយការណ៍</span>
+            </button>
+            <button id="mainTab-schedule" onclick="switchMainTab('schedule')" class="py-3 text-xs sm:text-sm border-b-2 border-transparent text-slate-600 font-semibold hover:text-slate-900 whitespace-nowrap flex items-center gap-2 transition">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span>កាលវិភាគថតវីដេអូ</span>
+                <span id="scheduleBadgeCount" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-700">0</span>
+            </button>
+            <button id="mainTab-finance" onclick="switchMainTab('finance')" class="py-3 text-xs sm:text-sm border-b-2 border-transparent text-slate-600 font-semibold hover:text-slate-900 whitespace-nowrap flex items-center gap-2 transition">
+                <i class="fa-solid fa-wallet"></i>
+                <span>ចំណូល & ចំណាយ</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- តំបន់មាតិកាចម្បង -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- MODULE 1: បូកអ្នកមើលសរុប និងរបាយការណ៍ចុងខែ (START)      -->
+        <!-- ងាយស្រួលកែ៖ ផ្នែកគណនា Views, តារាងវីដេអូ និងរបាយការណ៍    -->
+        <!-- ========================================================= -->
+        <section id="view-analytics" class="space-y-6">
+            <!-- របារជ្រើសរើសខែ តម្រង Platform និងប៊ូតុងរបាយការណ៍ -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- ជ្រើសរើសខែ -->
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+                        <i class="fa-regular fa-calendar-days text-indigo-600"></i>
+                        <label for="monthFilter" class="text-xs font-semibold text-slate-600">ខែរបាយការណ៍៖</label>
+                        <input type="month" id="monthFilter" onchange="syncMonthFilters(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer" />
+                    </div>
+
+                    <!-- តម្រង Platform -->
+                    <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+                        <button id="filter-ALL" onclick="setPlatformFilter('ALL')" class="platform-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">
+                            ទាំងអស់
+                        </button>
+                        <button id="filter-Facebook" onclick="setPlatformFilter('Facebook')" class="platform-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-facebook text-blue-600"></i> Facebook
+                        </button>
+                        <button id="filter-TikTok" onclick="setPlatformFilter('TikTok')" class="platform-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-tiktok"></i> TikTok
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ប៊ូតុងទិន្នន័យគំរូ និងបង្កើតរបាយការណ៍ -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="resetDemoData()" class="px-3.5 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-database"></i> ទិន្នន័យគំរូ
+                    </button>
+                    <button onclick="openReportModal()" class="px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-lines"></i>
+                        <span>បង្កើតរបាយការណ៍ចុងខែ (ផ្ញើទៅមេ)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- កាតសង្ខេបតួលេខ Auto -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">អ្នកមើលសរុប (Total Views)</span>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i class="fa-solid fa-eye"></i>
+                        </div>
+                    </div>
+                    <p id="statTotalViews" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+                    <p id="statAvgViews" class="text-xs text-slate-500 mt-1">មធ្យម 0 views/វីដេអូ</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">វីដេអូសរុប (Total Videos)</span>
+                        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <i class="fa-solid fa-video"></i>
+                        </div>
+                    </div>
+                    <p id="statTotalVideos" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+                    <p class="text-xs text-slate-500 mt-1">រាប់បញ្ចូល Facebook & TikTok</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
+                            <i class="fa-brands fa-facebook text-sm"></i> Facebook Views
+                        </span>
+                        <span id="statFbPercent" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">0%</span>
+                    </div>
+                    <p id="statFbViews" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+                    <p id="statFbVideos" class="text-xs text-slate-500 mt-1">0 វីដេអូ</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-brands fa-tiktok text-sm"></i> TikTok Views
+                        </span>
+                        <span id="statTtPercent" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">0%</span>
+                    </div>
+                    <p id="statTtViews" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+                    <p id="statTtVideos" class="text-xs text-slate-500 mt-1">0 វីដេអូ</p>
+                </div>
+            </div>
+
+            <!-- ទម្រង់បញ្ចូលវីដេអូ និងតារាងបញ្ជីវីដេអូ -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- ទម្រង់បញ្ចូលវីដេអូ -->
+                <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm no-print">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-plus text-indigo-600"></i>
+                            <span>បញ្ចូលវីដេអូ & រាប់ Views</span>
+                        </h2>
+                        <button type="button" onclick="simulateFetchSingleVideo()" class="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto Fill
+                        </button>
+                    </div>
+
+                    <form onsubmit="handleAddVideo(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">ជ្រើសរើស Platform</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="platform" value="Facebook" class="peer sr-only" checked />
+                                    <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-brands fa-facebook text-blue-600"></i> Facebook
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="platform" value="TikTok" class="peer sr-only" />
+                                    <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:border-slate-900 peer-checked:bg-slate-900 peer-checked:text-white transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-brands fa-tiktok"></i> TikTok
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="videoTitle" class="block text-xs font-bold text-slate-700 mb-1">ចំណងជើងវីដេអូ *</label>
+                            <input type="text" id="videoTitle" required placeholder="ឧទាហរណ៍៖ Review ហាងកាហ្វេ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="videoViews" class="block text-xs font-bold text-slate-700 mb-1">ចំនួនអ្នកមើល (Views) *</label>
+                                <input type="number" id="videoViews" min="0" required placeholder="0" class="w-full px-3.5 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                            <div>
+                                <label for="postDate" class="block text-xs font-bold text-slate-700 mb-1">កាលបរិច្ឆេទផុស *</label>
+                                <input type="date" id="postDate" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="videoUrl" class="block text-xs font-bold text-slate-700 mb-1">Link វីដេអូ (ស្រេចចិត្ត)</label>
+                            <input type="url" id="videoUrl" placeholder="https://..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus"></i> រក្សាទុក & បូកសរុប Auto
+                        </button>
+                    </form>
+                </div>
+
+                <!-- តារាងបញ្ជីវីដេអូ -->
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-base font-bold text-slate-900">បញ្ជីវីដេអូប្រចាំខែ</h2>
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="searchInput" oninput="renderApp()" placeholder="ស្វែងរកចំណងជើងវីដេអូ..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">វីដេអូ / Platform</th>
+                                    <th class="py-3 px-4">កាលបរិច្ឆេទ</th>
+                                    <th class="py-3 px-4 text-right">អ្នកមើល</th>
+                                    <th class="py-3 px-4 text-center no-print">សកម្មភាព</th>
+                                </tr>
+                            </thead>
+                            <tbody id="videoTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="emptyState" class="hidden py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-film text-xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">មិនទាន់មានទិន្នន័យវីដេអូក្នុងខែនេះទេ</p>
+                        <p class="text-xs text-slate-500 mt-1">បញ្ចូលវីដេអូថ្មីនៅផ្នែកខាងឆ្វេង ឬចុច «ទិន្នន័យគំរូ» ដើម្បីសាកល្បង។</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- ========================================================= -->
+        <!-- MODULE 1: បូកអ្នកមើលសរុប និងរបាយការណ៍ចុងខែ (END)        -->
+        <!-- ========================================================= -->
+
+        <!-- ========================================================= -->
+        <!-- MODULE 2: កាលវិភាគថតវីដេអូ (START)                        -->
+        <!-- ងាយស្រួលកែ៖ ផ្នែកកំណត់ថ្ងៃថត ស្ថានភាព និងផុសទៅរាប់ Views -->
+        <!-- ========================================================= -->
+        <section id="view-schedule" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-plus text-indigo-600"></i>
+                        <span>កំណត់កាលវិភាគថតវីដេអូ</span>
+                    </h2>
+
+                    <form onsubmit="handleAddSchedule(event)" class="space-y-4">
+                        <div>
+                            <label for="schedTitle" class="block text-xs font-bold text-slate-700 mb-1">គំនិត / ចំណងជើងវីដេអូ *</label>
+                            <input type="text" id="schedTitle" required placeholder="ឧទាហរណ៍៖ ថត Review ម៉ាស៊ីនកាហ្វេ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="schedPlatform" class="block text-xs font-bold text-slate-700 mb-1">Platform</label>
+                                <select id="schedPlatform" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                                    <option value="Both (FB & TikTok)">Both (FB & TikTok)</option>
+                                    <option value="Facebook">Facebook</option>
+                                    <option value="TikTok">TikTok</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="schedStatus" class="block text-xs font-bold text-slate-700 mb-1">ស្ថានភាព</label>
+                                <select id="schedStatus" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                                    <option value="ត្រៀមថត">ត្រៀមថត</option>
+                                    <option value="កំពុងថត">កំពុងថត</option>
+                                    <option value="កាត់តរួច">កាត់តរួច</option>
+                                    <option value="រួចរាល់">រួចរាល់</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="schedDate" class="block text-xs font-bold text-slate-700 mb-1">ថ្ងៃថត *</label>
+                                <input type="date" id="schedDate" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                            <div>
+                                <label for="schedTime" class="block text-xs font-bold text-slate-700 mb-1">ម៉ោងថត</label>
+                                <input type="time" id="schedTime" value="09:00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="schedNotes" class="block text-xs font-bold text-slate-700 mb-1">ទីតាំង & កំណត់ចំណាំ</label>
+                            <textarea id="schedNotes" rows="2" placeholder="ទីតាំងថត, ឧបករណ៍, Script..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> រក្សាទុកកាលវិភាគ
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-2">
+                        <button id="schedFilter-ALL" onclick="setScheduleStatusFilter('ALL')" class="sched-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">ទាំងអស់</button>
+                        <button id="schedFilter-ត្រៀមថត" onclick="setScheduleStatusFilter('ត្រៀមថត')" class="sched-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">ត្រៀមថត</button>
+                        <button id="schedFilter-កំពុងថត" onclick="setScheduleStatusFilter('កំពុងថត')" class="sched-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">កំពុងថត</button>
+                        <button id="schedFilter-កាត់តរួច" onclick="setScheduleStatusFilter('កាត់តរួច')" class="sched-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">កាត់តរួច</button>
+                        <button id="schedFilter-រួចរាល់" onclick="setScheduleStatusFilter('រួចរាល់')" class="sched-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900">រួចរាល់</button>
+                    </div>
+
+                    <div id="scheduleListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                    <div id="scheduleEmptyState" class="hidden bg-white p-12 rounded-2xl border border-slate-200 text-center">
+                        <i class="fa-regular fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-bold text-slate-700">មិនទាន់មានកាលវិភាគថតវីដេអូទេ</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- ========================================================= -->
+        <!-- MODULE 2: កាលវិភាគថតវីដេអូ (END)                          -->
+        <!-- ========================================================= -->
+
+        <!-- ========================================================= -->
+        <!-- MODULE 3: ចំណូល និង ចំណាយ (START)                        -->
+        <!-- ងាយស្រួលកែ៖ ផ្នែកកត់ត្រាចំណូល ចំណាយ និងប្រាក់ចំណេញសុទ្ធ   -->
+        <!-- ========================================================= -->
+        <section id="view-finance" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+                        <i class="fa-regular fa-calendar text-emerald-600"></i>
+                        <label for="financeMonthFilter" class="text-xs font-semibold text-slate-600">ខែហិរញ្ញវត្ថុ៖</label>
+                        <input type="month" id="financeMonthFilter" onchange="syncMonthFilters(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer" />
+                    </div>
+
+                    <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+                        <button id="finFilter-ALL" onclick="setFinanceTypeFilter('ALL')" class="fin-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">ទាំងអស់</button>
+                        <button id="finFilter-INCOME" onclick="setFinanceTypeFilter('INCOME')" class="fin-tab px-3 py-1.5 text-xs font-bold rounded-lg text-emerald-700 hover:bg-white/60">ចំណូល (+)</button>
+                        <button id="finFilter-EXPENSE" onclick="setFinanceTypeFilter('EXPENSE')" class="fin-tab px-3 py-1.5 text-xs font-bold rounded-lg text-rose-700 hover:bg-white/60">ចំណាយ (-)</button>
+                    </div>
+                </div>
+
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="financeSearchInput" oninput="renderFinance()" placeholder="ស្វែងរកប្រតិបត្តិការ..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-bold uppercase text-emerald-600">ចំណូលសរុប (Total Income)</span>
+                    <p id="statTotalIncome" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">$0.00</p>
+                    <p id="statIncomeCount" class="text-xs text-slate-500 mt-1">0 ប្រតិបត្តិការចំណូល</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-bold uppercase text-rose-600">ចំណាយសរុប (Total Expense)</span>
+                    <p id="statTotalExpense" class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-1">$0.00</p>
+                    <p id="statExpenseCount" class="text-xs text-slate-500 mt-1">0 ប្រតិបត្តិការចំណាយ</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-bold uppercase text-indigo-600">ប្រាក់ចំណេញសុទ្ធ (Net Profit)</span>
+                    <p id="statNetProfit" class="text-2xl sm:text-3xl font-bold text-indigo-700 mt-1">$0.00</p>
+                    <p class="text-xs text-slate-500 mt-1">ចំណូលសរុប - ចំណាយសរុប</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-coins text-amber-500"></i>
+                        <span>កត់ត្រាចំណូល / ចំណាយ</span>
+                    </h2>
+
+                    <form onsubmit="handleAddTransaction(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="finType" value="INCOME" onchange="updateFinanceCategoryOptions()" class="peer sr-only" checked />
+                                <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
+                                    + ចំណូល (Income)
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="finType" value="EXPENSE" onchange="updateFinanceCategoryOptions()" class="peer sr-only" />
+                                <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                                    - ចំណាយ (Expense)
+                                </div>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label for="finTitle" class="block text-xs font-bold text-slate-700 mb-1">បរិយាយប្រតិបត្តិការ *</label>
+                            <input type="text" id="finTitle" required placeholder="ឧទាហរណ៍៖ Sponsor ថតវីដេអូ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        </div>
+
+                        <div>
+                            <label for="finCategory" class="block text-xs font-bold text-slate-700 mb-1">ប្រភេទ</label>
+                            <select id="finCategory" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"></select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="finAmount" class="block text-xs font-bold text-slate-700 mb-1">ទឹកប្រាក់ (USD) *</label>
+                                <input type="number" id="finAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2 text-sm font-bold border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                            <div>
+                                <label for="finDate" class="block text-xs font-bold text-slate-700 mb-1">កាលបរិច្ឆេទ *</label>
+                                <input type="date" id="finDate" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="finNote" class="block text-xs font-bold text-slate-700 mb-1">កំណត់ចំណាំ</label>
+                            <input type="text" id="finNote" placeholder="ABA, Wing, វិក្កយបត្រ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                            រក្សាទុកប្រតិបត្តិការ
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-200">
+                        <h2 class="text-base font-bold text-slate-900">ប្រវត្តិចំណូល-ចំណាយប្រចាំខែ</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-4">ប្រភេទ & បរិយាយ</th>
+                                    <th class="py-3 px-4">កាលបរិច្ឆេទ</th>
+                                    <th class="py-3 px-4 text-right">ទឹកប្រាក់</th>
+                                    <th class="py-3 px-4 text-center">លុប</th>
+                                </tr>
+                            </thead>
+                            <tbody id="financeTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="financeEmptyState" class="hidden py-12 px-4 text-center">
+                        <p class="text-sm font-bold text-slate-600">មិនទាន់មានប្រតិបត្តិការហិរញ្ញវត្ថុក្នុងខែនេះទេ</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- ========================================================= -->
+        <!-- MODULE 3: ចំណូល និង ចំណាយ (END)                          -->
+        <!-- ========================================================= -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>© 2026 CreatorPulse Analytics. រក្សាទុកទិន្នន័យដោយស្វ័យប្រវត្តិ (Auto Save).</p>
+            <p id="footerUserId" class="font-mono text-[11px] text-slate-400">Workspace: VS Code Local</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODALS                                                    -->
+    <!-- ========================================================= -->
+
+    <!-- Modal របាយការណ៍ប្រចាំខែ -->
+    <div id="reportModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-200 my-8">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">របាយការណ៍ប្រចាំខែ (ផ្ញើទៅមេ)</h3>
+                    <p id="reportMonthLabel" class="text-xs font-semibold text-indigo-600 mt-0.5">ប្រចាំខែ...</p>
+                </div>
+                <button onclick="closeModal('reportModal')" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <span class="text-[11px] text-slate-500 font-semibold">វីដេអូសរុប</span>
+                    <p id="repTotalVideos" class="text-lg font-extrabold text-slate-900">0</p>
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+                    <span class="text-[11px] text-indigo-600 font-semibold">អ្នកមើលសរុប</span>
+                    <p id="repTotalViews" class="text-lg font-extrabold text-indigo-900">0</p>
+                </div>
+                <div class="p-3 rounded-xl bg-blue-50 border border-blue-100">
+                    <span class="text-[11px] text-blue-700 font-semibold">Facebook</span>
+                    <p id="repFbSummary" class="text-xs font-bold text-blue-900 mt-1">0 វីដេអូ / 0 views</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-100 border border-slate-200">
+                    <span class="text-[11px] text-slate-700 font-semibold">TikTok</span>
+                    <p id="repTtSummary" class="text-xs font-bold text-slate-900 mt-1">0 វីដេអូ / 0 views</p>
+                </div>
+            </div>
+
+            <div id="repTopVideoContainer" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 mb-4">
+                <p class="text-xs font-bold text-amber-800"><i class="fa-solid fa-trophy mr-1"></i> វីដេអូផ្ទុះជាងគេប្រចាំខែ</p>
+                <p id="repTopVideoTitle" class="text-sm font-bold text-slate-900 mt-1"></p>
+                <p id="repTopVideoStats" class="text-xs text-amber-900 mt-0.5"></p>
+            </div>
+
+            <div class="mb-3">
+                <label for="creatorNameInput" class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះអ្នកផលិតមាតិកា (Creator Name)</label>
+                <input type="text" id="creatorNameInput" oninput="updateReportTextPreview()" value="Content Creator Team" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div>
+                <label for="telegramReportText" class="block text-xs font-bold text-slate-700 mb-1">អត្ថបទសម្រាប់ Copy ផ្ញើតាម Telegram / Messenger</label>
+                <textarea id="telegramReportText" rows="9" class="w-full p-3 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 mt-5 pt-4 border-t border-slate-100 no-print">
+                <button onclick="window.print()" class="px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i> Print / PDF
+                </button>
+                <button onclick="copyReportToClipboard()" class="px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-regular fa-copy"></i> Copy របាយការណ៍ផ្ញើទៅមេ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal កែប្រែវីដេអូ -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-4">កែប្រែព័ត៌មានវីដេអូ</h3>
+            <form onsubmit="saveEditedVideo(event)" class="space-y-4">
+                <input type="hidden" id="editVideoId" />
+                <div>
+                    <label for="editVideoTitle" class="block text-xs font-bold text-slate-700 mb-1">ចំណងជើង</label>
+                    <input type="text" id="editVideoTitle" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+                </div>
+                <div>
+                    <label for="editVideoViews" class="block text-xs font-bold text-slate-700 mb-1">ចំនួនអ្នកមើល (Views)</label>
+                    <input type="number" id="editVideoViews" min="0" required class="w-full px-3 py-2 text-sm font-bold border border-slate-200 rounded-xl" />
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('editModal')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">បោះបង់</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">រក្សាទុក</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal ព័ត៌មានរក្សាទុកទិន្នន័យ -->
+    <div id="apiSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-2">ស្ថានភាពរក្សាទុកទិន្នន័យ (Auto Save)</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                រាល់ទិន្នន័យវីដេអូ កាលវិភាគថត និងចំណូល-ចំណាយរបស់អ្នកត្រូវបានរក្សាទុកដោយស្វ័យប្រវត្តិក្នុង Browser (`localStorage`) ហើយបូកអ្នកមើលសរុប Auto ភ្លាមៗ។
+            </p>
+            <div class="mt-5 flex justify-end">
+                <button onclick="closeModal('apiSettingsModal')" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 rounded-xl">យល់ព្រម</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal បញ្ជាក់ការលុបទិន្នន័យទាំងអស់ -->
+    <div id="clearAllModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">សម្អាតទិន្នន័យទាំងអស់?</h3>
+            <p class="text-xs text-slate-500 mt-1.5">
+                សកម្មភាពនេះនឹងលុបបញ្ជីវីដេអូ កាលវិភាគថត និងកំណត់ត្រាចំណូល-ចំណាយទាំងអស់ចេញ។
+            </p>
+            <div class="flex items-center justify-center gap-3 mt-6">
+                <button onclick="closeModal('clearAllModal')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl transition">
+                    បោះបង់
+                </button>
+                <button onclick="confirmClearAllData()" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i> បាទ/ចាស លុបទាំងអស់
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ផុសវីដេអូពីកាលវិភាគទៅរាប់ Views -->
+    <div id="publishScheduleModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-3">ផុសវីដេអូ & ចាប់ផ្តើមរាប់ Views</h3>
+            <form onsubmit="confirmPublishSchedule(event)" class="space-y-4">
+                <input type="hidden" id="pubSchedId" />
+                <div>
+                    <label for="pubVideoTitle" class="block text-xs font-bold text-slate-700 mb-1">ចំណងជើងវីដេអូ</label>
+                    <input type="text" id="pubVideoTitle" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="pubPlatform" class="block text-xs font-bold text-slate-700 mb-1">Platform</label>
+                        <select id="pubPlatform" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                            <option value="TikTok">TikTok</option>
+                            <option value="Facebook">Facebook</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pubViews" class="block text-xs font-bold text-slate-700 mb-1">ចំនួន Views ដំបូង</label>
+                        <input type="number" id="pubViews" min="0" value="0" required class="w-full px-3 py-2 text-sm font-bold border border-slate-200 rounded-xl" />
+                    </div>
+                </div>
+                <div>
+                    <label for="pubUrl" class="block text-xs font-bold text-slate-700 mb-1">Link វីដេអូ (ស្រេចចិត្ត)</label>
+                    <input type="url" id="pubUrl" placeholder="https://..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('publishScheduleModal')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">បោះបង់</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">បញ្ជូនទៅរាប់ Views</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script src="app.js" defer></script>
+</body>
+</html>
