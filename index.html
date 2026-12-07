@@ -3,68 +3,75 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CreatorPulse Analytics — Facebook & TikTok Creator Manager</title>
+    <title>LEANGHAK STUDIO — Facebook & TikTok Creator Manager</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
+    <!-- Chart.js សម្រាប់បង្ហាញក្រាហ្វិក -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-    <!-- Google Fonts: Inter & Noto Sans Khmer -->
+    <!-- Google Fonts: Inter & Kantumruy Pro -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="style.css" />
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
-    <!-- កន្លែងបង្ហាញសារជូនដំណឹង (Toast Notification) -->
+    <!-- Toast Notification -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- របារខាងលើ (Top Navigation Bar) -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <!-- ឡូហ្គោ និងឈ្មោះកម្មវិធី -->
+            <!-- Logo -->
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-sm shrink-0">
                     <i class="fa-solid fa-clapperboard text-lg"></i>
                 </div>
                 <div class="truncate">
                     <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
-                        CreatorPulse <span class="text-indigo-600">Studio</span>
+                        LEANGHAK <span class="text-indigo-600">STUDIO</span>
                     </h1>
                     <p class="text-[11px] text-slate-500 hidden sm:block truncate">
-                        Facebook & TikTok Creator Hub • Auto Views & Monthly Report
+                        Facebook & TikTok Manager • Firebase Cloud & Auto Sum Views
                     </p>
                 </div>
             </div>
 
-            <!-- ប៊ូតុងសកម្មភាពខាងស្តាំ -->
+            <!-- Action Buttons -->
             <div class="flex items-center gap-2 shrink-0">
-                <!-- ស្ថានភាពរក្សាទុកទិន្នន័យ -->
-                <button onclick="openModal('apiSettingsModal')" class="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
-                    <i id="cloudStatusIcon" class="fa-solid fa-cloud text-emerald-600"></i>
-                    <span class="hidden md:inline">Storage:</span>
-                    <span id="cloudStatusText" class="text-emerald-700 font-semibold">Auto Save</span>
+                <!-- Firebase Status & API Settings -->
+                <button onclick="openModal('apiSettingsModal')" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition" title="ការកំណត់ Firebase & API Sum Views">
+                    <i id="cloudStatusIcon" class="fa-solid fa-cloud text-amber-500"></i>
+                    <span id="cloudStatusText" class="text-slate-700">Connecting...</span>
                 </button>
 
-                <!-- ប៊ូតុង Auto Sync API -->
-                <button id="syncApiBtn" onclick="syncAllFromAPI()" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+                <!-- Auto Sum Views API Button -->
+                <button id="syncApiBtn" onclick="syncAndSumViewsAPI()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
                     <i id="syncIcon" class="fa-solid fa-rotate"></i>
-                    <span class="hidden sm:inline">Auto Sync API</span>
+                    <span class="hidden sm:inline">API Sum Views</span>
                 </button>
 
-                <!-- ប៊ូតុងសម្អាតទិន្នន័យទាំងអស់ -->
+                <!-- Export Backup -->
+                <button onclick="exportBackupJSON()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition" title="ទាញយកទិន្នន័យទុក (Backup)">
+                    <i class="fa-solid fa-download text-emerald-600"></i>
+                    <span class="hidden lg:inline">Backup</span>
+                </button>
+
+                <!-- Clear All -->
                 <button onclick="openModal('clearAllModal')" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition" title="សម្អាតទិន្នន័យទាំងអស់">
                     <i class="fa-solid fa-trash-can"></i>
-                    <span class="hidden md:inline">សម្អាតទាំងអស់</span>
                 </button>
             </div>
         </div>
 
-        <!-- ផ្ទាំងមុខងារធំទាំង ៣ (Main Tabs) -->
+        <!-- Main Tabs -->
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-6 overflow-x-auto border-t border-slate-100">
             <button id="mainTab-analytics" onclick="switchMainTab('analytics')" class="py-3 text-xs sm:text-sm border-b-2 border-indigo-600 text-indigo-600 font-bold whitespace-nowrap flex items-center gap-2 transition">
                 <i class="fa-solid fa-chart-line"></i>
@@ -82,25 +89,24 @@
         </div>
     </header>
 
-    <!-- តំបន់មាតិកាចម្បង -->
+    <!-- Main Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <!-- ========================================================= -->
-        <!-- MODULE 1: បូកអ្នកមើលសរុប និងរបាយការណ៍ចុងខែ (START)      -->
-        <!-- ងាយស្រួលកែ៖ ផ្នែកគណនា Views, តារាងវីដេអូ និងរបាយការណ៍    -->
+        <!-- MODULE 1: ANALYTICS & REPORT                              -->
         <!-- ========================================================= -->
         <section id="view-analytics" class="space-y-6">
-            <!-- របារជ្រើសរើសខែ តម្រង Platform និងប៊ូតុងរបាយការណ៍ -->
+            <!-- Filter Bar -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
                 <div class="flex flex-wrap items-center gap-3">
-                    <!-- ជ្រើសរើសខែ -->
+                    <!-- Month Filter -->
                     <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
                         <i class="fa-regular fa-calendar-days text-indigo-600"></i>
                         <label for="monthFilter" class="text-xs font-semibold text-slate-600">ខែរបាយការណ៍៖</label>
                         <input type="month" id="monthFilter" onchange="syncMonthFilters(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer" />
                     </div>
 
-                    <!-- តម្រង Platform -->
+                    <!-- Platform Filter (Facebook & TikTok Only) -->
                     <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
                         <button id="filter-ALL" onclick="setPlatformFilter('ALL')" class="platform-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">
                             ទាំងអស់
@@ -114,10 +120,10 @@
                     </div>
                 </div>
 
-                <!-- ប៊ូតុងទិន្នន័យគំរូ និងបង្កើតរបាយការណ៍ -->
+                <!-- Report & Goal Buttons -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="resetDemoData()" class="px-3.5 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-database"></i> ទិន្នន័យគំរូ
+                    <button onclick="openGoalModal()" class="px-3.5 py-2.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-bullseye"></i> គោលដៅខែ
                     </button>
                     <button onclick="openReportModal()" class="px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition flex items-center gap-2">
                         <i class="fa-solid fa-file-lines"></i>
@@ -126,17 +132,25 @@
                 </div>
             </div>
 
-            <!-- កាតសង្ខេបតួលេខ Auto -->
+            <!-- Summary Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">អ្នកមើលសរុប (Total Views)</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">អ្នកមើលសរុប (Sum Views)</span>
                         <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                             <i class="fa-solid fa-eye"></i>
                         </div>
                     </div>
                     <p id="statTotalViews" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
-                    <p id="statAvgViews" class="text-xs text-slate-500 mt-1">មធ្យម 0 views/វីដេអូ</p>
+                    <div class="mt-2">
+                        <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                            <span id="statAvgViews">មធ្យម 0 views/វីដេអូ</span>
+                            <span id="goalPercentLabel" class="font-bold text-indigo-600">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div id="goalProgressBar" class="bg-indigo-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -147,7 +161,7 @@
                         </div>
                     </div>
                     <p id="statTotalVideos" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
-                    <p class="text-xs text-slate-500 mt-1">រាប់បញ្ចូល Facebook & TikTok</p>
+                    <p class="text-xs text-slate-500 mt-1">បូកសរុប Facebook & TikTok</p>
                 </div>
 
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -173,18 +187,31 @@
                 </div>
             </div>
 
-            <!-- ទម្រង់បញ្ចូលវីដេអូ និងតារាងបញ្ជីវីដេអូ -->
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+                <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">សមាមាត្រអ្នកមើល (Facebook vs TikTok)</h3>
+                    <div class="h-52 flex items-center justify-center">
+                        <canvas id="platformChart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">វីដេអូដែលមានអ្នកមើលច្រើនជាងគេប្រចាំខែ (Top 5)</h3>
+                    <div class="h-52">
+                        <canvas id="topVideosChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Video Form & Video Table -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- ទម្រង់បញ្ចូលវីដេអូ -->
+                <!-- Form -->
                 <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm no-print">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-circle-plus text-indigo-600"></i>
                             <span>បញ្ចូលវីដេអូ & រាប់ Views</span>
                         </h2>
-                        <button type="button" onclick="simulateFetchSingleVideo()" class="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto Fill
-                        </button>
                     </div>
 
                     <form onsubmit="handleAddVideo(event)" class="space-y-4">
@@ -208,7 +235,7 @@
 
                         <div>
                             <label for="videoTitle" class="block text-xs font-bold text-slate-700 mb-1">ចំណងជើងវីដេអូ *</label>
-                            <input type="text" id="videoTitle" required placeholder="ឧទាហរណ៍៖ Review ហាងកាហ្វេ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            <input type="text" id="videoTitle" required placeholder="បញ្ចូលចំណងជើងវីដេអូរបស់អ្នក..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -223,23 +250,28 @@
                         </div>
 
                         <div>
-                            <label for="videoUrl" class="block text-xs font-bold text-slate-700 mb-1">Link វីដេអូ (ស្រេចចិត្ត)</label>
-                            <input type="url" id="videoUrl" placeholder="https://..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            <label for="videoUrl" class="block text-xs font-bold text-slate-700 mb-1">Link វីដេអូ (សម្រាប់ API Sync)</label>
+                            <input type="url" id="videoUrl" placeholder="https://www.tiktok.com/... ឬ facebook.com/..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
                         </div>
 
                         <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-plus"></i> រក្សាទុក & បូកសរុប Auto
+                            <i class="fa-solid fa-cloud-arrow-up"></i> រក្សាទុកចូល Firebase & បូកសរុប
                         </button>
                     </form>
                 </div>
 
-                <!-- តារាងបញ្ជីវីដេអូ -->
+                <!-- Table -->
                 <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <h2 class="text-base font-bold text-slate-900">បញ្ជីវីដេអូប្រចាំខែ</h2>
-                        <div class="relative w-full sm:w-64">
-                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="searchInput" oninput="renderApp()" placeholder="ស្វែងរកចំណងជើងវីដេអូ..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <div class="relative flex-1 sm:w-56">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="searchInput" oninput="renderApp()" placeholder="ស្វែងរកចំណងជើង..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            </div>
+                            <button onclick="exportVideosCSV()" class="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition shrink-0 no-print" title="ទាញយកជា Excel/CSV">
+                                <i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i> CSV
+                            </button>
                         </div>
                     </div>
 
@@ -262,18 +294,14 @@
                             <i class="fa-solid fa-film text-xl"></i>
                         </div>
                         <p class="text-sm font-bold text-slate-700">មិនទាន់មានទិន្នន័យវីដេអូក្នុងខែនេះទេ</p>
-                        <p class="text-xs text-slate-500 mt-1">បញ្ចូលវីដេអូថ្មីនៅផ្នែកខាងឆ្វេង ឬចុច «ទិន្នន័យគំរូ» ដើម្បីសាកល្បង។</p>
+                        <p class="text-xs text-slate-500 mt-1">សូមបញ្ចូលទិន្នន័យវីដេអូរបស់អ្នកនៅផ្នែកខាងឆ្វេង។</p>
                     </div>
                 </div>
             </div>
         </section>
-        <!-- ========================================================= -->
-        <!-- MODULE 1: បូកអ្នកមើលសរុប និងរបាយការណ៍ចុងខែ (END)        -->
-        <!-- ========================================================= -->
 
         <!-- ========================================================= -->
-        <!-- MODULE 2: កាលវិភាគថតវីដេអូ (START)                        -->
-        <!-- ងាយស្រួលកែ៖ ផ្នែកកំណត់ថ្ងៃថត ស្ថានភាព និងផុសទៅរាប់ Views -->
+        <!-- MODULE 2: FILMING SCHEDULE                                -->
         <!-- ========================================================= -->
         <section id="view-schedule" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -286,7 +314,7 @@
                     <form onsubmit="handleAddSchedule(event)" class="space-y-4">
                         <div>
                             <label for="schedTitle" class="block text-xs font-bold text-slate-700 mb-1">គំនិត / ចំណងជើងវីដេអូ *</label>
-                            <input type="text" id="schedTitle" required placeholder="ឧទាហរណ៍៖ ថត Review ម៉ាស៊ីនកាហ្វេ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            <input type="text" id="schedTitle" required placeholder="បញ្ចូលគំនិតវីដេអូដែលត្រូវថត..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
@@ -345,17 +373,14 @@
                     <div id="scheduleEmptyState" class="hidden bg-white p-12 rounded-2xl border border-slate-200 text-center">
                         <i class="fa-regular fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
                         <p class="text-sm font-bold text-slate-700">មិនទាន់មានកាលវិភាគថតវីដេអូទេ</p>
+                        <p class="text-xs text-slate-500 mt-1">បន្ថែមកាលវិភាគថតថ្មីរបស់អ្នកនៅផ្នែកខាងឆ្វេង។</p>
                     </div>
                 </div>
             </div>
         </section>
-        <!-- ========================================================= -->
-        <!-- MODULE 2: កាលវិភាគថតវីដេអូ (END)                          -->
-        <!-- ========================================================= -->
 
         <!-- ========================================================= -->
-        <!-- MODULE 3: ចំណូល និង ចំណាយ (START)                        -->
-        <!-- ងាយស្រួលកែ៖ ផ្នែកកត់ត្រាចំណូល ចំណាយ និងប្រាក់ចំណេញសុទ្ធ   -->
+        <!-- MODULE 3: FINANCE                                         -->
         <!-- ========================================================= -->
         <section id="view-finance" class="hidden space-y-6">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -445,7 +470,7 @@
 
                         <div>
                             <label for="finNote" class="block text-xs font-bold text-slate-700 mb-1">កំណត់ចំណាំ</label>
-                            <input type="text" id="finNote" placeholder="ABA, Wing, វិក្កយបត្រ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                            <input type="text" id="finNote" placeholder="ABA, KHQR, វិក្កយបត្រ..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
                         </div>
 
                         <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow-sm transition">
@@ -477,16 +502,13 @@
                 </div>
             </div>
         </section>
-        <!-- ========================================================= -->
-        <!-- MODULE 3: ចំណូល និង ចំណាយ (END)                          -->
-        <!-- ========================================================= -->
     </main>
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-            <p>© 2026 CreatorPulse Analytics. រក្សាទុកទិន្នន័យដោយស្វ័យប្រវត្តិ (Auto Save).</p>
-            <p id="footerUserId" class="font-mono text-[11px] text-slate-400">Workspace: VS Code Local</p>
+            <p>© 2026 LEANGHAK STUDIO. រក្សាទុកទិន្នន័យលើ Firebase Cloud Firestore។</p>
+            <p class="font-mono text-[11px] text-slate-400">Project: content-a224a</p>
         </div>
     </footer>
 
@@ -534,7 +556,7 @@
 
             <div class="mb-3">
                 <label for="creatorNameInput" class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះអ្នកផលិតមាតិកា (Creator Name)</label>
-                <input type="text" id="creatorNameInput" oninput="updateReportTextPreview()" value="Content Creator Team" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                <input type="text" id="creatorNameInput" oninput="saveCreatorName(this.value); updateReportTextPreview();" value="Hoeun Leanghak" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
             </div>
 
             <div>
@@ -550,6 +572,44 @@
                     <i class="fa-regular fa-copy"></i> Copy របាយការណ៍ផ្ញើទៅមេ
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal ការកំណត់ Firebase & API Sum Views -->
+    <div id="apiSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-server text-indigo-600"></i> ការកំណត់ Firebase & API Sum Views
+            </h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                ទិន្នន័យរបស់អ្នកត្រូវបានភ្ជាប់ទៅកាន់ <strong>Firebase Cloud Firestore (content-a224a)</strong> ដោយស្វ័យប្រវត្តិ។ ប្រសិនបើអ្នកមាន API Endpoint (Make.com, n8n, ឬ Backend API) សម្រាប់ទាញ Views ពី Facebook/TikTok សូមបញ្ចូលខាងក្រោម៖
+            </p>
+            <form onsubmit="saveApiSettings(event)" class="space-y-3">
+                <div>
+                    <label for="apiEndpointInput" class="block text-xs font-bold text-slate-700 mb-1">API Endpoint URL (ស្រេចចិត្ត)</label>
+                    <input type="url" id="apiEndpointInput" placeholder="https://your-api.com/sync-views" class="w-full px-3.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                    <p class="text-[11px] text-slate-400 mt-1">បើទុកទទេ ប៊ូតុង «API Sum Views» នឹងធ្វើការគណនាបូកសរុប Views ទាំងអស់ពី Firebase ឡើងវិញ។</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModal('apiSettingsModal')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">បិទ</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">រក្សាទុកការកំណត់</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal កំណត់គោលដៅអ្នកមើលប្រចាំខែ -->
+    <div id="goalModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-2">កំណត់គោលដៅអ្នកមើលប្រចាំខែ</h3>
+            <p class="text-xs text-slate-500 mb-4">កំណត់ចំនួន Views សរុបដែលអ្នកចង់សម្រេចបានក្នុងខែនេះ៖</p>
+            <form onsubmit="saveMonthlyGoal(event)" class="space-y-4">
+                <input type="number" id="monthlyGoalInput" min="1000" step="1000" required placeholder="ឧទាហរណ៍៖ 500000" class="w-full px-3.5 py-2 text-sm font-bold border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('goalModal')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">បោះបង់</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">រក្សាទុក</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -575,35 +635,22 @@
         </div>
     </div>
 
-    <!-- Modal ព័ត៌មានរក្សាទុកទិន្នន័យ -->
-    <div id="apiSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
-            <h3 class="text-base font-extrabold text-slate-900 mb-2">ស្ថានភាពរក្សាទុកទិន្នន័យ (Auto Save)</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                រាល់ទិន្នន័យវីដេអូ កាលវិភាគថត និងចំណូល-ចំណាយរបស់អ្នកត្រូវបានរក្សាទុកដោយស្វ័យប្រវត្តិក្នុង Browser (`localStorage`) ហើយបូកអ្នកមើលសរុប Auto ភ្លាមៗ។
-            </p>
-            <div class="mt-5 flex justify-end">
-                <button onclick="closeModal('apiSettingsModal')" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 rounded-xl">យល់ព្រម</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Modal បញ្ជាក់ការលុបទិន្នន័យទាំងអស់ -->
     <div id="clearAllModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
             <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
                 <i class="fa-solid fa-triangle-exclamation text-xl"></i>
             </div>
-            <h3 class="text-base font-extrabold text-slate-900">សម្អាតទិន្នន័យទាំងអស់?</h3>
+            <h3 class="text-base font-extrabold text-slate-900">សម្អាតទិន្នន័យទាំងអស់ពី Firebase?</h3>
             <p class="text-xs text-slate-500 mt-1.5">
-                សកម្មភាពនេះនឹងលុបបញ្ជីវីដេអូ កាលវិភាគថត និងកំណត់ត្រាចំណូល-ចំណាយទាំងអស់ចេញ។
+                សកម្មភាពនេះនឹងលុបបញ្ជីវីដេអូ កាលវិភាគថត និងកំណត់ត្រាចំណូល-ចំណាយទាំងអស់ចេញពី Cloud Firestore។
             </p>
             <div class="flex items-center justify-center gap-3 mt-6">
                 <button onclick="closeModal('clearAllModal')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl transition">
                     បោះបង់
                 </button>
                 <button onclick="confirmClearAllData()" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-trash-can"></i> បាទ/ចាស លុបទាំងអស់
+                    <i class="fa-solid fa-trash-can"></i> លុបទាំងអស់
                 </button>
             </div>
         </div>
@@ -644,7 +691,7 @@
         </div>
     </div>
 
-    <!-- JavaScript Logic -->
-    <script src="app.js" defer></script>
+    <!-- JavaScript Logic (ES Module for Firebase SDK v10) -->
+    <script type="module" src="app.js"></script>
 </body>
 </html>
