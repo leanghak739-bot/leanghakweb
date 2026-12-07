@@ -27,7 +27,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// បើកមុខងារ Offline Persistence ដើម្បីឱ្យប្រើបានទោះអ៊ីនធឺណិតយឺត
 enableIndexedDbPersistence(db).catch((err) => {
     console.warn("Firebase offline persistence warning:", err.code);
 });
@@ -39,7 +38,6 @@ const COLLECTIONS = {
     settings: "leanghak_settings"
 };
 
-// Local calendar date helper
 function getLocalDateString(date = new Date()) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -84,9 +82,6 @@ const khmerMonths = [
     "កញ្ញា (September)", "តុលា (October)", "វិច្ឆិកា (November)", "ធ្នូ (December)"
 ];
 
-// =========================================================
-// INITIALIZE & REAL-TIME FIREBASE LISTENERS
-// =========================================================
 function updateCloudStatus(isOnline, text) {
     const icon = document.getElementById('cloudStatusIcon');
     const label = document.getElementById('cloudStatusText');
@@ -94,7 +89,7 @@ function updateCloudStatus(isOnline, text) {
     if (isOnline) {
         icon.className = 'fa-solid fa-cloud text-emerald-600';
         label.className = 'text-emerald-700 font-bold';
-        label.textContent = text || 'Firebase Synced';
+        label.textContent = text || 'Firebase Live';
     } else {
         icon.className = 'fa-solid fa-triangle-exclamation text-amber-500';
         label.className = 'text-amber-700 font-bold';
@@ -121,18 +116,17 @@ function initApp() {
         document.getElementById('creatorNameInput').value = savedCreatorName;
     }
 
-    // 1. Listen to Videos Collection in Firebase
     onSnapshot(collection(db, COLLECTIONS.videos), (snapshot) => {
         videos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         updateCloudStatus(true, 'Firebase Live');
         renderApp();
+        updateAddGoalPreview();
     }, (error) => {
         console.error("Firebase Videos Error:", error);
         updateCloudStatus(false, 'Firestore Error');
         showToast('មិនអាចភ្ជាប់ Firebase Videos បានទេ។ សូមពិនិត្យ Firestore Rules។', 'warning');
     });
 
-    // 2. Listen to Schedules Collection in Firebase
     onSnapshot(collection(db, COLLECTIONS.schedules), (snapshot) => {
         schedules = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         renderSchedules();
@@ -140,7 +134,6 @@ function initApp() {
         console.error("Firebase Schedules Error:", error);
     });
 
-    // 3. Listen to Transactions Collection in Firebase
     onSnapshot(collection(db, COLLECTIONS.transactions), (snapshot) => {
         transactions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         renderFinance();
@@ -148,7 +141,6 @@ function initApp() {
         console.error("Firebase Finance Error:", error);
     });
 
-    // 4. Listen to Settings Document in Firebase
     onSnapshot(doc(db, COLLECTIONS.settings, "general"), (docSnap) => {
         if (docSnap.exists()) {
             const data = docSnap.data();
@@ -158,8 +150,64 @@ function initApp() {
                 document.getElementById('apiEndpointInput').value = apiSyncEndpoint;
             }
             renderApp();
+            updateAddGoalPreview();
+            updateEditGoalPreview();
         }
     });
+
+    updateAddGoalPreview();
+}
+
+// =========================================================
+// LIVE GOAL PREVIEW WHEN ADDING OR EDITING
+// =========================================================
+function getMonthViewsBefore(targetMonth, excludeVideoId = null) {
+    return videos
+        .filter(v => (!targetMonth || (v.date && v.date.startsWith(targetMonth))) && v.id !== excludeVideoId)
+        .reduce((sum, v) => sum + (Number(v.views) || 0), 0);
+}
+
+function updateAddGoalPreview() {
+    const inputViews = Number(document.getElementById('videoViews')?.value) || 0;
+    const postDateVal = document.getElementById('postDate')?.value || '';
+    const targetMonth = postDateVal ? postDateVal.substring(0, 7) : document.getElementById('monthFilter')?.value;
+
+    const baseViews = getMonthViewsBefore(targetMonth, null);
+    const projectedTotal = baseViews + Math.max(0, inputViews);
+    const goal = Math.max(1, monthlyGoal);
+    const percent = Math.min(100, Math.round((projectedTotal / goal) * 100));
+
+    const pctEl = document.getElementById('addPreviewPercent');
+    const barEl = document.getElementById('addPreviewBar');
+    const txtEl = document.getElementById('addPreviewText');
+
+    if (pctEl) pctEl.textContent = `${percent}%`;
+    if (barEl) barEl.style.width = `${percent}%`;
+    if (txtEl) {
+        txtEl.textContent = `បន្ទាប់ពីបញ្ចូល៖ ${formatNumber(projectedTotal)} / ${formatNumber(goal)} Views`;
+    }
+}
+
+function updateEditGoalPreview() {
+    const editId = document.getElementById('editVideoId')?.value || null;
+    const editDate = document.getElementById('editVideoDate')?.value || '';
+    const newViews = Number(document.getElementById('editVideoViews')?.value) || 0;
+    const targetMonth = editDate ? editDate.substring(0, 7) : document.getElementById('monthFilter')?.value;
+
+    const otherViews = getMonthViewsBefore(targetMonth, editId);
+    const projectedTotal = otherViews + Math.max(0, newViews);
+    const goal = Math.max(1, monthlyGoal);
+    const percent = Math.min(100, Math.round((projectedTotal / goal) * 100));
+
+    const pctEl = document.getElementById('editPreviewPercent');
+    const barEl = document.getElementById('editPreviewBar');
+    const txtEl = document.getElementById('editPreviewText');
+
+    if (pctEl) pctEl.textContent = `${percent}%`;
+    if (barEl) barEl.style.width = `${percent}%`;
+    if (txtEl) {
+        txtEl.textContent = `សរុបបន្ទាប់ពីកែ៖ ${formatNumber(projectedTotal)} / ${formatNumber(goal)} Views`;
+    }
 }
 
 // =========================================================
@@ -172,7 +220,6 @@ async function syncAndSumViewsAPI() {
     syncBtn.disabled = true;
 
     try {
-        // ប្រសិនបើមានភ្ជាប់ External API Endpoint (Make.com / n8n / Custom Backend)
         if (apiSyncEndpoint && safeExternalUrl(apiSyncEndpoint)) {
             const response = await fetch(apiSyncEndpoint, {
                 method: 'POST',
@@ -191,7 +238,6 @@ async function syncAndSumViewsAPI() {
             if (!response.ok) throw new Error('API response not OK');
             const result = await response.json();
 
-            // ធ្វើបច្ចុប្បន្នភាព Views ថ្មីចូលទៅក្នុង Firebase ប្រសិនបើ API ត្រឡប់ទិន្នន័យមកវិញ
             if (Array.isArray(result.updates) && result.updates.length > 0) {
                 const batch = writeBatch(db);
                 result.updates.forEach(item => {
@@ -204,7 +250,6 @@ async function syncAndSumViewsAPI() {
             }
         }
 
-        // គណនា Sum Views សរុបទាំងអស់ និងប្រចាំខែឡើងវិញ
         const selectedMonth = document.getElementById('monthFilter').value;
         const monthVideos = videos.filter(v => !selectedMonth || v.date.startsWith(selectedMonth));
 
@@ -213,7 +258,6 @@ async function syncAndSumViewsAPI() {
         const fbSum = monthVideos.filter(v => v.platform === 'Facebook').reduce((sum, v) => sum + (Number(v.views) || 0), 0);
         const ttSum = monthVideos.filter(v => v.platform === 'TikTok').reduce((sum, v) => sum + (Number(v.views) || 0), 0);
 
-        // រក្សាទុកលទ្ធផល Summary ចូល Firebase
         await setDoc(doc(db, COLLECTIONS.settings, "views_summary"), {
             lastSyncedAt: new Date().toISOString(),
             selectedMonth: selectedMonth || 'ALL',
@@ -265,6 +309,7 @@ function syncMonthFilters(val) {
     document.getElementById('financeMonthFilter').value = val;
     renderApp();
     renderFinance();
+    updateAddGoalPreview();
 }
 
 function switchMainTab(tabName) {
@@ -389,6 +434,8 @@ async function saveMonthlyGoal(e) {
         monthlyGoal = val;
         await setDoc(doc(db, COLLECTIONS.settings, "general"), { monthlyGoal: val }, { merge: true });
         renderApp();
+        updateAddGoalPreview();
+        updateEditGoalPreview();
         closeModal('goalModal');
         showToast('បានកំណត់គោលដៅអ្នកមើលថ្មី!', 'success');
     }
@@ -409,7 +456,6 @@ function setPlatformFilter(platform) {
 }
 
 function renderCharts(fbViews, ttViews, monthVideos) {
-    // 1. Platform Doughnut Chart (Facebook vs TikTok)
     const ctxPlatform = document.getElementById('platformChart');
     if (ctxPlatform) {
         if (platformChartInstance) platformChartInstance.destroy();
@@ -435,7 +481,6 @@ function renderCharts(fbViews, ttViews, monthVideos) {
         });
     }
 
-    // 2. Top 5 Videos Bar Chart
     const ctxTop = document.getElementById('topVideosChart');
     if (ctxTop) {
         if (topVideosChartInstance) topVideosChartInstance.destroy();
@@ -492,9 +537,10 @@ function renderApp() {
 
     document.getElementById('statTotalViews').textContent = formatNumber(totalViews);
     document.getElementById('statTotalVideos').textContent = formatNumber(totalVideos);
-    document.getElementById('statAvgViews').textContent = `មធ្យម ${formatNumber(avgViews)} views/វីដេអូ`;
-    document.getElementById('goalPercentLabel').textContent = `គោលដៅ (${formatNumber(monthlyGoal)}): ${goalPercent}%`;
+    document.getElementById('statAvgViews').textContent = `មធ្យម ${formatNumber(avgViews)} views`;
+    document.getElementById('goalPercentLabel').textContent = `${goalPercent}%`;
     document.getElementById('goalProgressBar').style.width = `${goalPercent}%`;
+    document.getElementById('goalDetailText').textContent = `គោលដៅ៖ ${formatNumber(totalViews)} / ${formatNumber(monthlyGoal)} Views`;
 
     document.getElementById('statFbViews').textContent = formatNumber(fbViews);
     document.getElementById('statFbVideos').textContent = `${fbCount} វីដេអូ`;
@@ -594,6 +640,7 @@ async function handleAddVideo(e) {
         document.getElementById('videoTitle').value = '';
         document.getElementById('videoUrl').value = '';
         document.getElementById('videoViews').value = '';
+        updateAddGoalPreview();
 
         showToast('បានរក្សាទុកចូល Firebase & បូកសរុប Views រួចរាល់!', 'success');
     } catch (err) {
@@ -615,8 +662,11 @@ function openEditModal(id) {
     const video = videos.find(v => v.id === id);
     if (!video) return;
     document.getElementById('editVideoId').value = video.id;
+    document.getElementById('editVideoOldViews').value = video.views;
+    document.getElementById('editVideoDate').value = video.date || '';
     document.getElementById('editVideoTitle').value = video.title;
     document.getElementById('editVideoViews').value = video.views;
+    updateEditGoalPreview();
     openModal('editModal');
 }
 
@@ -1110,7 +1160,7 @@ async function copyReportToClipboard() {
 }
 
 // =========================================================
-// UTILITIES & WINDOW EXPORTS (FOR INLINE HTML ONCLICK)
+// UTILITIES & WINDOW EXPORTS
 // =========================================================
 function openModal(id) {
     document.getElementById(id).classList.remove('hidden');
@@ -1163,7 +1213,6 @@ function showToast(message, type = 'info') {
     }, 3500);
 }
 
-// Expose functions to global window object for HTML inline event handlers
 Object.assign(window, {
     switchMainTab,
     syncMonthFilters,
@@ -1172,6 +1221,8 @@ Object.assign(window, {
     deleteVideo,
     openEditModal,
     saveEditedVideo,
+    updateAddGoalPreview,
+    updateEditGoalPreview,
     setScheduleStatusFilter,
     handleAddSchedule,
     updateScheduleStatus,
