@@ -45,6 +45,40 @@ function getLocalDateString(date = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
+function formatDateTimeKhmer(isoString) {
+    if (!isoString) return 'មិនទាន់មានកំណត់ត្រា';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return isoString;
+    const datePart = getLocalDateString(d);
+    const timePart = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return `${datePart} • ${timePart}`;
+}
+
+const deviceId = (() => {
+    let id = localStorage.getItem('leanghak_device_id');
+    if (!id) {
+        const ua = navigator.userAgent || '';
+        const isMobile = /iPhone|iPad|Android|Mobile/i.test(ua);
+        const tag = isMobile ? 'Mobile' : 'Desktop';
+        id = `${tag}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+        localStorage.setItem('leanghak_device_id', id);
+    }
+    return id;
+})();
+
+async function stampGlobalUpdate(actionLabel) {
+    const nowIso = new Date().toISOString();
+    try {
+        await setDoc(doc(db, COLLECTIONS.settings, "global_sync"), {
+            lastUpdatedAt: nowIso,
+            lastAction: actionLabel || 'Update',
+            updatedByDevice: deviceId
+        }, { merge: true });
+    } catch (err) {
+        console.warn("Stamp global update failed:", err);
+    }
+}
+
 let videos = [];
 let schedules = [];
 let transactions = [];
@@ -155,6 +189,22 @@ function initApp() {
         }
     });
 
+    onSnapshot(doc(db, COLLECTIONS.settings, "global_sync"), (docSnap) => {
+        const textEl = document.getElementById('globalLastUpdateText');
+        const noteEl = document.getElementById('globalLastUpdateNote');
+        if (!textEl || !noteEl) return;
+
+        if (docSnap.exists()) {
+            const d = docSnap.data();
+            textEl.textContent = formatDateTimeKhmer(d.lastUpdatedAt);
+            const who = d.updatedByDevice ? ` • Device: ${d.updatedByDevice}` : '';
+            const act = d.lastAction ? `${d.lastAction}` : 'Sync';
+            noteEl.textContent = `${act}${who}`;
+        } else {
+            textEl.textContent = 'រង់ចាំការ Update ទិន្នន័យ...';
+        }
+    });
+
     updateAddGoalPreview();
 }
 
@@ -240,10 +290,11 @@ async function syncAndSumViewsAPI() {
 
             if (Array.isArray(result.updates) && result.updates.length > 0) {
                 const batch = writeBatch(db);
+                const nowIso = new Date().toISOString();
                 result.updates.forEach(item => {
                     if (item.id && Number.isFinite(Number(item.views))) {
                         const ref = doc(db, COLLECTIONS.videos, item.id);
-                        batch.update(ref, { views: Number(item.views), updatedAt: new Date().toISOString() });
+                        batch.update(ref, { views: Number(item.views), updatedAt: nowIso });
                     }
                 });
                 await batch.commit();
@@ -267,6 +318,7 @@ async function syncAndSumViewsAPI() {
             totalAllTimeViews
         }, { merge: true });
 
+        await stampGlobalUpdate('API Sum Views');
         renderApp();
         showToast(`API Sum Views ជោគជ័យ! សរុបប្រចាំខែ៖ ${formatNumber(totalMonthViews)} Views`, 'success');
     } catch (err) {
@@ -289,6 +341,7 @@ async function saveApiSettings(e) {
     localStorage.setItem('leanghak_api_endpoint', url);
     try {
         await setDoc(doc(db, COLLECTIONS.settings, "general"), { apiSyncEndpoint: url }, { merge: true });
+        await stampGlobalUpdate('កែ API Settings');
         closeModal('apiSettingsModal');
         showToast('បានរក្សាទុកការកំណត់ API រួចរាល់!', 'success');
     } catch (err) {
@@ -349,6 +402,7 @@ async function confirmClearAllData() {
         transactions.forEach(t => batch.delete(doc(db, COLLECTIONS.transactions, t.id)));
         await batch.commit();
 
+        await stampGlobalUpdate('សម្អាតទិន្នន័យទាំងអស់');
         closeModal('clearAllModal');
         showToast('បានសម្អាតទិន្នន័យទាំងអស់ចេញពី Firebase ដោយជោគជ័យ!', 'success');
     } catch (err) {
@@ -399,13 +453,14 @@ function exportVideosCSV() {
         return;
     }
 
-    const headers = ['Platform', 'Title', 'Date', 'Views', 'URL'];
+    const headers = ['Platform', 'Title', 'Date', 'Views', 'URL', 'UpdatedAt'];
     const rows = monthVideos.map(v => [
         `"${v.platform}"`,
         `"${(v.title || '').replace(/"/g, '""')}"`,
         `"${v.date}"`,
         v.views,
-        `"${v.url || ''}"`
+        `"${v.url || ''}"`,
+        `"${v.updatedAt || v.createdAt || ''}"`
     ]);
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -433,6 +488,7 @@ async function saveMonthlyGoal(e) {
     if (val >= 1000) {
         monthlyGoal = val;
         await setDoc(doc(db, COLLECTIONS.settings, "general"), { monthlyGoal: val }, { merge: true });
+        await stampGlobalUpdate('កែគោលដៅខែ');
         renderApp();
         updateAddGoalPreview();
         updateEditGoalPreview();
@@ -574,6 +630,10 @@ function renderApp() {
                 ? `<a href="${escapeHtml(safeExternalUrl(video.url))}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-600 hover:underline inline-flex items-center gap-1 mt-1"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> មើលវីដេអូដើម</a>`
                 : '';
 
+            const updatedHtml = video.updatedAt
+                ? `<span class="block text-[10px] text-emerald-600 mt-1"><i class="fa-solid fa-clock-rotate-left mr-0.5"></i> Update: ${escapeHtml(formatDateTimeKhmer(video.updatedAt))}</span>`
+                : '';
+
             return `
                 <tr class="hover:bg-slate-50/90 transition">
                     <td class="py-3.5 px-4">
@@ -581,6 +641,7 @@ function renderApp() {
                             ${badgeHtml}
                             <span class="font-semibold text-slate-900 mt-1.5">${escapeHtml(video.title)}</span>
                             ${linkHtml}
+                            ${updatedHtml}
                         </div>
                     </td>
                     <td class="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-slate-600">
@@ -623,6 +684,7 @@ async function handleAddVideo(e) {
         return;
     }
 
+    const nowIso = new Date().toISOString();
     const id = 'vid_' + Date.now();
     const newVideo = {
         platform,
@@ -630,11 +692,13 @@ async function handleAddVideo(e) {
         url,
         date,
         views,
-        createdAt: new Date().toISOString()
+        createdAt: nowIso,
+        updatedAt: nowIso
     };
 
     try {
         await setDoc(doc(db, COLLECTIONS.videos, id), newVideo);
+        await stampGlobalUpdate(`បន្ថែមវីដេអូ: ${title}`);
         syncMonthFilters(date.substring(0, 7));
 
         document.getElementById('videoTitle').value = '';
@@ -652,6 +716,7 @@ async function handleAddVideo(e) {
 async function deleteVideo(id) {
     try {
         await deleteDoc(doc(db, COLLECTIONS.videos, id));
+        await stampGlobalUpdate('លុបវីដេអូ');
         showToast('បានលុបវីដេអូចេញពី Firebase!', 'info');
     } catch (err) {
         showToast('មិនអាចលុបវីដេអូបានទេ!', 'warning');
@@ -686,6 +751,7 @@ async function saveEditedVideo(e) {
             views: newViews,
             updatedAt: new Date().toISOString()
         });
+        await stampGlobalUpdate(`កែប្រែវីដេអូ: ${newTitle}`);
         closeModal('editModal');
         showToast('បានកែប្រែទិន្នន័យលើ Firebase រួចរាល់!', 'success');
     } catch (err) {
@@ -732,6 +798,7 @@ async function handleAddSchedule(e) {
             notes,
             createdAt: new Date().toISOString()
         });
+        await stampGlobalUpdate(`កាលវិភាគថត: ${title}`);
         document.getElementById('schedTitle').value = '';
         document.getElementById('schedNotes').value = '';
         showToast('បានរក្សាទុកកាលវិភាគថតលើ Firebase!', 'success');
@@ -743,6 +810,7 @@ async function handleAddSchedule(e) {
 async function updateScheduleStatus(id, newStatus) {
     try {
         await updateDoc(doc(db, COLLECTIONS.schedules, id), { status: newStatus });
+        await stampGlobalUpdate(`ស្ថានភាពថត: ${newStatus}`);
         showToast(`បានប្តូរស្ថានភាពទៅជា "${newStatus}"`, 'info');
     } catch (err) {
         showToast('មិនអាចប្តូរស្ថានភាពបានទេ!', 'warning');
@@ -752,6 +820,7 @@ async function updateScheduleStatus(id, newStatus) {
 async function deleteSchedule(id) {
     try {
         await deleteDoc(doc(db, COLLECTIONS.schedules, id));
+        await stampGlobalUpdate('លុបកាលវិភាគថត');
         showToast('បានលុបកាលវិភាគថត!', 'info');
     } catch (err) {
         showToast('មិនអាចលុបកាលវិភាគបានទេ!', 'warning');
@@ -787,6 +856,7 @@ async function confirmPublishSchedule(e) {
     }
 
     try {
+        const nowIso = new Date().toISOString();
         const batch = writeBatch(db);
         const vidId = 'vid_' + Date.now();
         batch.set(doc(db, COLLECTIONS.videos, vidId), {
@@ -795,11 +865,13 @@ async function confirmPublishSchedule(e) {
             url,
             date: getLocalDateString(),
             views,
-            createdAt: new Date().toISOString()
+            createdAt: nowIso,
+            updatedAt: nowIso
         });
         batch.update(doc(db, COLLECTIONS.schedules, schedId), { status: 'រួចរាល់' });
         await batch.commit();
 
+        await stampGlobalUpdate(`ផុសវីដេអូ: ${title}`);
         closeModal('publishScheduleModal');
         showToast('បានបញ្ជូនវីដេអូចូលក្នុងបញ្ជីរាប់ Views រួចរាល់!', 'success');
     } catch (err) {
@@ -922,6 +994,7 @@ async function handleAddTransaction(e) {
             note,
             createdAt: new Date().toISOString()
         });
+        await stampGlobalUpdate(`${type === 'INCOME' ? 'ចំណូល' : 'ចំណាយ'}: ${title}`);
         syncMonthFilters(date.substring(0, 7));
 
         document.getElementById('finTitle').value = '';
@@ -937,6 +1010,7 @@ async function handleAddTransaction(e) {
 async function deleteTransaction(id) {
     try {
         await deleteDoc(doc(db, COLLECTIONS.transactions, id));
+        await stampGlobalUpdate('លុបប្រតិបត្តិការ');
         showToast('បានលុបប្រតិបត្តិការ!', 'info');
     } catch (err) {
         showToast('មិនអាចលុបប្រតិបត្តិការបានទេ!', 'warning');
