@@ -96,6 +96,18 @@
         <!-- MODULE 1: ANALYTICS & REPORT                              -->
         <!-- ========================================================= -->
         <section id="view-analytics" class="space-y-6">
+            <!-- Last Updated Sync Banner Across All Devices -->
+            <div class="bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 text-slate-700">
+                    <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="font-bold">កាល Update ចុងក្រោយ (គ្រប់ Device):</span>
+                    <span id="globalLastUpdateText" class="font-semibold text-indigo-700">កំពុងផ្ទៀងផ្ទាត់...</span>
+                </div>
+                <span id="globalLastUpdateNote" class="text-[11px] text-slate-500">
+                    Sync ស្វ័យប្រវត្តិតាម Firebase Cloud Firestore
+                </span>
+            </div>
+
             <!-- Filter Bar -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
                 <div class="flex flex-wrap items-center gap-3">
